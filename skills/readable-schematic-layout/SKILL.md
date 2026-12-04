@@ -1,6 +1,6 @@
 ---
 name: readable-schematic-layout
-description: 把 KiCad 原理圖與 PCB 佈局畫成符合人類習慣、方便除錯的樣子：用 KiCad 內建 symbol、電源 symbol、實際畫線、依電流／訊號流向分區、文字不重疊，佈局對應原理圖分區並留好除錯點。只改畫法時以 netlist 連線分群比對證明電路不變。Use when drawing, redrawing, cleaning up or reviewing a schematic or PCB layout for readability/debuggability — "原理圖好讀", "改成人類畫法", "文字重疊", "用內建 symbol", "方便除錯", "整理原理圖", "layout 好除錯", "readable schematic", "redraw schematic".
+description: 把 KiCad 原理圖與 PCB 佈局畫成好讀、方便除錯的樣子：內建 symbol、電源 symbol、實際畫線、依訊號流向分區、文字不重疊；只改畫法時用 netlist 比對證明電路不變。Use when drawing, redrawing, cleaning up or reviewing a schematic or layout for readability — "原理圖好讀", "整理原理圖", "文字重疊", "方便除錯", "readable schematic", "redraw schematic".
 ---
 
 # 人類好讀、好除錯的原理圖與佈局

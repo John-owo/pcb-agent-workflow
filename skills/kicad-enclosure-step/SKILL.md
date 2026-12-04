@@ -1,6 +1,6 @@
 ---
 name: kicad-enclosure-step
-description: 把 KiCad PCB 匯出成含全部零件 3D 模型的 STEP，給外殼設計用：盤點缺模型的零件、優先找原廠模型、對齊到封裝原點、用暫存副本加模型匯出（不改板檔）、逐顆自動檢查位置，最後寫外殼注意事項。Use when someone needs a mechanical/enclosure CAD of a KiCad board — "設計外殼", "做外殼", "PCB 匯出 STEP", "含零件的 CAD 檔", "缺 3D 模型", "補 3D 模型", "給機構的檔案", "enclosure", "export STEP with all components", "missing 3D models", "board mechanical model".
+description: 把 KiCad PCB 匯出成含全部零件 3D 模型的 STEP 給外殼設計用：盤點缺模型零件、補模型並對齊、用暫存副本匯出（不改板檔）、逐顆檢查位置、寫外殼注意事項。Use when someone needs enclosure/mechanical CAD of a KiCad board — "設計外殼", "PCB 匯出 STEP", "缺 3D 模型", "給機構的檔案", "enclosure", "export STEP", "missing 3D models".
 ---
 
 # KiCad 板子 → 外殼設計用 STEP
