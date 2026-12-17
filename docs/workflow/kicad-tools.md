@@ -12,8 +12,9 @@
 | 原理圖編輯 | Konnect `sch_*` toolsets | 保存後用原生 netlist、ERC、檔案差異核對 |
 | 即時 PCB 編輯 | Konnect，經 KiCad IPC | GUI 需開著精確目標並啟用 API（第 3 節） |
 | 原理圖更新到 PCB | KiCad GUI「Update PCB from Schematic」 | Konnect 的同步功能尚未驗證 |
-| 自動佈局、自動佈線 | 沒有驗證過的等價方案 | 見第 3 節能力表與第 8 節 |
-| 電氣分析（EMC、SPICE、datasheet） | 分析類 skills + 原生 CLI | 不依賴 MCP |
+| 自動佈局、自動佈線 | 沒有驗證過的等價方案 | 見第 3 節能力表與第 8 節；外部佈線器的試跑見 [layout-routing.md](layout-routing.md) |
+| 電氣分析（EMC、SPICE、datasheet） | 分析類 skills + 原生 CLI | 不依賴 MCP；佈完後的分析與發現分類見 [layout-routing.md](layout-routing.md) |
+| 走線品質（繞路、貼邊、線寬、端點） | `scripts/route_quality.py` | 唯讀解析板檔，量 DRC 不管的東西 |
 | 備份 | 完整專案複本，或經檢查的 commit | `snapshot_project` 只產 PDF，不是備份 |
 
 - **單一寫入者。** 同一份設計同時只有一個寫入者：一個 agent、一個 MCP server，或正在操作 GUI 的使用者。使用者在操作 KiCad 視窗時，agent 停止 UI 輸入，等使用者明確通知再繼續。
@@ -191,5 +192,6 @@ CLI 的 BOM／CPL 是原始資料。板廠要求的欄名、料號欄位、旋�
 
 ## 8. 切換 MCP server 與回復
 
+- 外部自動佈線器（例如 [KiCadRoutingTools](https://github.com/drandyhaas/KiCadRoutingTools)）不是 MCP server，不需要切換；只在拆線副本上跑，結果用原生 DRC 與 `route_quality.py` 驗證，見 [layout-routing.md](layout-routing.md)。
 - 需要另一個 KiCad MCP server 的功能時（來源專案保留 [kicad-copilot](https://github.com/biosshot/kicad-copilot) 作為完整自動佈線的例外入口）：先結束目前 server 的寫入並保全完整副本，停用目前的 server、啟用另一個、重啟 client，做完再切回。兩個 server 不同時寫同一份設計。kicad-copilot 的部分工具會把設計資料送到遠端服務，適用第 1 節的外送規則。
 - 回復設定時，只還原這次改動的 MCP 區段。不要用較早的整份 client 設定覆蓋，以免蓋掉期間新增的其他設定。

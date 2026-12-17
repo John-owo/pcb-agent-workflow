@@ -18,6 +18,7 @@ This README is available in English. The linked guides, templates, and skills ar
 | [docs/first-board-checklist.md](docs/first-board-checklist.md) | Pre-manufacturing checklist for people and agent reviewers |
 | [docs/glossary.md](docs/glossary.md) | Glossary: Gerber, BOM, CPL, DFM, tooling rails, Basic/Extended parts, and more |
 | [docs/workflow/collaboration.md](docs/workflow/collaboration.md) | Collaboration between people and multiple agents: one writer, WORKLOG, handoff order, a maximum of two review rounds, and actions requiring user approval |
+| [docs/workflow/layout-routing.md](docs/workflow/layout-routing.md) | Placement and routing: three review gates, the constraint table to fill in before routing, staged routing with locking, when to stop, triaging analyzer findings after routing, and notes from an autorouter trial |
 | [docs/workflow/kicad-tools.md](docs/workflow/kicad-tools.md) | Roles of the native KiCad CLI and KiCad MCP, common commands, and backups before PCB changes |
 | [docs/workflow/release-package.md](docs/workflow/release-package.md) | Frozen release packages: contents, hash manifests, release checks, and version-folder naming |
 | [docs/workflow/jlc-ordering.md](docs/workflow/jlc-ordering.md) | JLCPCB ordering: service tiers, BOM/CPL, part matching, cost control, order settings, and the post-payment process |
@@ -28,7 +29,7 @@ This README is available in English. The linked guides, templates, and skills ar
 | [.claude-plugin/marketplace.json](.claude-plugin/marketplace.json) | Shared plugin marketplace for Claude Code and Codex: one plugin per skill, plus an optional email confirmation hook |
 | [plugins/jlc-send-guard/](plugins/jlc-send-guard/) | Optional Claude Code hook requiring confirmation before Gmail send-related tools run |
 | [templates/](templates/) | Starter `AGENTS.md`, `CLAUDE.md`, `WORKLOG.md`, and `README.md` files, plus a KiCad project `.gitignore` |
-| [scripts/](scripts/) | Release packaging and verification, a Konnect stdio caller, and this repository's privacy and skill checks; skill-specific scripts live in each skill's own `scripts/` directory |
+| [scripts/](scripts/) | Release packaging and verification, routing-quality measurement (`route_quality.py`), a Konnect stdio caller, and this repository's privacy and skill checks; skill-specific scripts live in each skill's own `scripts/` directory |
 | [examples/max-m10s-breakout-revc/](examples/max-m10s-breakout-revc/README.md) | An example design package actually submitted for manufacturing: native KiCad files, Gerbers, BOM, CPL, assembly drawings, and verification records |
 | [examples/max-m10s-breakout-revc-cad/](examples/max-m10s-breakout-revc-cad/README.md) | STEP model of the same board with all components, previews, and export settings for enclosure design; an example for `kicad-enclosure-step` |
 
@@ -36,7 +37,9 @@ This README is available in English. The linked guides, templates, and skills ar
 
 ```mermaid
 flowchart LR
-  A[Design<br/>KiCad 10] --> B[Verification<br/>ERC / DRC / agent review]
+  A1[Schematic<br/>gate 1] --> A2[Placement<br/>gate 2 + constraints]
+  A2 --> A3[Staged routing<br/>gate 3]
+  A3 --> B[Verification<br/>ERC / DRC / analyzers / agent review]
   B --> C[Frozen release package<br/>Hash manifest]
   C --> D[Upload and order review<br/>Part matching]
   D --> E[Payment]
@@ -135,9 +138,30 @@ Limitations:
 - It has not been verified in Codex. Codex plugin hooks require user trust before execution, and interception of ChatGPT's Gmail connector is also unverified.
 - This is an additional safeguard. It does not replace the skill's mandatory rule requiring explicit user approval in the conversation before sending.
 
-### Companion KiCad analysis skills
+### Third-party skills and tools used
 
-For schematic analysis, BOM management, DRC review, EMC, SPICE, and related tasks, use [aklofas/kicad-happy](https://github.com/aklofas/kicad-happy) (MIT). This repository does not bundle it; follow its installation instructions. Skills used in this workflow include `kicad`, `bom`, `jlcpcb`, `lcsc`, `datasheets`, `emc`, and `spice`.
+This workflow uses the following skills and tools made by others. This repository does not bundle them; install each from its own repository. Their own licenses apply.
+
+**Skills**
+
+| Source | Skills used | Role in the workflow |
+|---|---|---|
+| [aklofas/kicad-happy](https://github.com/aklofas/kicad-happy) (MIT) | `kicad` | Schematic, PCB and schematic-to-PCB cross analysis, fab release gate; see [layout-routing.md](docs/workflow/layout-routing.md) for the post-routing pass |
+| same | `emc`, `spice` | EMC pre-compliance, subcircuit simulation |
+| same | `datasheets` | Pinouts and electrical specs extracted from datasheets |
+| same | `bom`, `digikey`, `mouser`, `lcsc`, `jlcpcb` | BOM management, part search, price and stock, datasheet downloads, JLCPCB assembly rules |
+| [mattpocock/skills](https://github.com/mattpocock/skills) (MIT) | `grilling` | Ask every user decision at once before touching files, for example the source of truth, operator and net naming before redrawing a schematic |
+| same | `triage`, `to-spec`, `to-tickets`, `domain-modeling` | Issue triage, specs and task breakdown, `CONTEXT.md` and ADRs; configured in `docs/agents` below |
+
+**Tools**
+
+| Tool | Role in the workflow |
+|---|---|
+| [mixelpixx/Konnect](https://github.com/mixelpixx/Konnect) (AGPL-3.0) | Main KiCad MCP server: schematic edits and live PCB edits. Version pinning and call order in [kicad-tools.md](docs/workflow/kicad-tools.md) |
+| [biosshot/kicad-copilot](https://github.com/biosshot/kicad-copilot) (MIT) | Earlier KiCad MCP server, kept as the exception path for full autorouting; some of its tools send design data to a remote service |
+| [drandyhaas/KiCadRoutingTools](https://github.com/drandyhaas/KiCadRoutingTools) (MIT) | Multi-layer autorouter; trial results and recommended use in [layout-routing.md](docs/workflow/layout-routing.md) |
+| [CadQuery](https://github.com/CadQuery/cadquery) (Apache-2.0) | STEP inspection and drawn models in `kicad-enclosure-step` |
+| [uPesy/easyeda2kicad.py](https://github.com/uPesy/easyeda2kicad.py) (AGPL-3.0) | Downloads footprints and 3D models from LCSC/EasyEDA; the downloaded models' terms do not clearly allow redistribution, so keep them internal |
 
 ### What is docs/agents?
 

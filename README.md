@@ -16,6 +16,7 @@
 | [docs/first-board-checklist.md](docs/first-board-checklist.md) | 送廠前的檢查清單，給人看，也給 agent 審查用 |
 | [docs/glossary.md](docs/glossary.md) | 術語表：Gerber、BOM、CPL、DFM、工藝邊、Basic／Extended 料等 |
 | [docs/workflow/collaboration.md](docs/workflow/collaboration.md) | 人與多個 agent 協作：單一寫入者、WORKLOG、接手順序、審查最多兩輪、哪些動作要使用者同意 |
+| [docs/workflow/layout-routing.md](docs/workflow/layout-routing.md) | 佈局與佈線：三個停點、佈線前的約束表、分段佈線與鎖定、什麼時候停、佈完後分析器的分類、自動佈線器試跑心得 |
 | [docs/workflow/kicad-tools.md](docs/workflow/kicad-tools.md) | KiCad 原生 CLI 與 KiCad MCP 的分工、常用命令、修改 PCB 前的保全 |
 | [docs/workflow/release-package.md](docs/workflow/release-package.md) | 固定發行包：內容、雜湊清單、release-checks、版本資料夾命名 |
 | [docs/workflow/jlc-ordering.md](docs/workflow/jlc-ordering.md) | JLC 下單：服務等級、BOM／CPL、配料核對、壓成本、送單設定、付款後流程 |
@@ -26,7 +27,7 @@
 | [.claude-plugin/marketplace.json](.claude-plugin/marketplace.json) | Claude Code 與 Codex 共用的 plugin marketplace：每個 skill 一個 plugin，加上選用的寄信確認 hook |
 | [plugins/jlc-send-guard/](plugins/jlc-send-guard/) | 選用的 Claude Code hook：Gmail 寄出類工具執行前強制確認 |
 | [templates/](templates/) | 新專案用的 `AGENTS.md`、`CLAUDE.md`、`WORKLOG.md`、`README.md`，以及 KiCad 專案的 `.gitignore` |
-| [scripts/](scripts/) | 發行包打包驗證、Konnect stdio 呼叫器、本 repo 的隱私掃描與 skill 檢查（各 skill 專用的腳本放在 skill 自己的 `scripts/`） |
+| [scripts/](scripts/) | 發行包打包驗證、走線品質量測（`route_quality.py`）、Konnect stdio 呼叫器、本 repo 的隱私掃描與 skill 檢查（各 skill 專用的腳本放在 skill 自己的 `scripts/`） |
 | [examples/max-m10s-breakout-revc/](examples/max-m10s-breakout-revc/README.md) | 實際下單過的範例設計包：KiCad 原生檔、Gerber、BOM、CPL、裝配圖、驗證紀錄 |
 | [examples/max-m10s-breakout-revc-cad/](examples/max-m10s-breakout-revc-cad/README.md) | 上面那塊板的外殼設計用 STEP（含全部零件）、預覽圖與匯出設定；kicad-enclosure-step 的範例 |
 
@@ -34,7 +35,9 @@
 
 ```mermaid
 flowchart LR
-  A[設計<br/>KiCad 10] --> B[驗證<br/>ERC / DRC / agent 審查]
+  A1[原理圖<br/>停點一] --> A2[佈局<br/>停點二・約束表]
+  A2 --> A3[分段佈線<br/>停點三]
+  A3 --> B[驗證<br/>ERC / DRC / 分析器 / agent 審查]
   B --> C[固定發行包<br/>雜湊清單]
   C --> D[上傳與送審<br/>配料核對]
   D --> E[付款]
@@ -133,9 +136,30 @@ Copy-Item -Recurse -Force pcb-agent-workflow\skills\jlc-support "$HOME\.claude\s
 - Codex 端沒有驗證過。Codex 的 plugin hook 要先經使用者信任才會執行，ChatGPT 的 Gmail connector 能不能被攔也不確定。
 - 它是多一道防線，不取代 skill 的硬規則：寄出前仍要使用者在對話中明確同意。
 
-### 搭配的 KiCad 分析 skill
+### 用到的第三方 skill 與工具
 
-原理圖分析、BOM、DRC 審查、EMC、SPICE 等 skill 使用 [aklofas/kicad-happy](https://github.com/aklofas/kicad-happy)（MIT）。本 repo 不附副本，請依該 repo 的說明安裝。這套流程實際用到的有 `kicad`、`bom`、`jlcpcb`、`lcsc`、`datasheets`、`emc`、`spice`。
+這套流程實際用到下面這些別人做的 skill 與工具。本 repo 不附副本，請到各自的 repo 依說明安裝，授權以原 repo 為準。
+
+**Skill**
+
+| 來源 | 用到的 skill | 在流程裡做什麼 |
+|---|---|---|
+| [aklofas/kicad-happy](https://github.com/aklofas/kicad-happy)（MIT） | `kicad` | 原理圖、PCB、原理圖與 PCB 交叉分析，出廠閘門；佈完後的分析見 [layout-routing.md](docs/workflow/layout-routing.md) |
+| 同上 | `emc`、`spice` | EMC 預審、子電路模擬 |
+| 同上 | `datasheets` | 從 datasheet 抽腳位與電氣規格 |
+| 同上 | `bom`、`digikey`、`mouser`、`lcsc`、`jlcpcb` | BOM 管理、查料與價格庫存、下載 datasheet、JLC 組裝規則 |
+| [mattpocock/skills](https://github.com/mattpocock/skills)（MIT） | `grilling` | 動檔前把要使用者決定的事一次問完，例如改原理圖畫法前的正本、操作者、命名 |
+| 同上 | `triage`、`to-spec`、`to-tickets`、`domain-modeling` | issue 分流、規格與工作拆分、`CONTEXT.md` 與 ADR；設定見下方 `docs/agents` |
+
+**工具**
+
+| 工具 | 在流程裡做什麼 |
+|---|---|
+| [mixelpixx/Konnect](https://github.com/mixelpixx/Konnect)（AGPL-3.0） | 主要的 KiCad MCP：讀寫原理圖、即時 PCB 編輯。版本固定與操作順序見 [kicad-tools.md](docs/workflow/kicad-tools.md) |
+| [biosshot/kicad-copilot](https://github.com/biosshot/kicad-copilot)（MIT） | 舊的 KiCad MCP，保留作完整自動佈線的例外入口；部分工具會把設計外送 |
+| [drandyhaas/KiCadRoutingTools](https://github.com/drandyhaas/KiCadRoutingTools)（MIT） | 多層自動佈線器，試跑結果與建議用法見 [layout-routing.md](docs/workflow/layout-routing.md) |
+| [CadQuery](https://github.com/CadQuery/cadquery)（Apache-2.0） | `kicad-enclosure-step` 的 STEP 檢查與自畫模型 |
+| [uPesy/easyeda2kicad.py](https://github.com/uPesy/easyeda2kicad.py)（AGPL-3.0） | 從 LCSC／EasyEDA 下載 footprint 與 3D 模型；下載來的模型條款沒有明確允許散布，只在內部使用 |
 
 ### docs/agents 是什麼
 

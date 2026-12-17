@@ -110,7 +110,9 @@ git clone https://github.com/John-owo/pcb-agent-workflow.git
 4. 絲印標上板名、版本、接腳名稱與 pin 1。
 5. 執行 DRC（Inspect → Design Rules Checker），沒有錯誤、沒有未連線。
 
-自動佈局、自動佈線在這套流程裡**沒有驗證過**的方案，第一塊板請自己拉線。
+自動佈局、自動佈線在這套流程裡**沒有驗證過**的方案，第一塊板請自己拉線。試過的自動佈線器只適合當第一版走線，前提是約束先寫進板檔，見 [layout-routing.md](workflow/layout-routing.md) 的「自動佈線器」。
+
+板子比較複雜（多顆穩壓器、射頻、四層）時，照 [layout-routing.md](workflow/layout-routing.md) 的三個停點做：擺完零件先停下給使用者看，定好約束才開始佈線，佈線分段鎖定。佈完可以跑 `python scripts/route_quality.py <板檔>.kicad_pcb`，看 DRC 不管的繞路、貼邊、多種線寬與沒有真正接上的端點。
 
 **可以請 agent：**
 
