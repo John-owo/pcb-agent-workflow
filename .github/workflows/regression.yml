@@ -31,6 +31,7 @@ jobs:
       - name: Check script entry points
         run: |
           python scripts/package_release.py --help
+          python scripts/route_quality.py --help
           python scripts/check_privacy.py --help
           python scripts/check_skills.py --help
           python skills/jlc-production-review/scripts/check_bom_cpl.py --help

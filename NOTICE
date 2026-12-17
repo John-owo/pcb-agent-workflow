@@ -74,6 +74,15 @@ Referenced, not included
   executable over stdio; no Konnect code is included.
 - kicad-copilot, MIT, biosshot
   https://github.com/biosshot/kicad-copilot
+- KiCadRoutingTools (autorouter, trial only), MIT, drandyhaas
+  https://github.com/drandyhaas/KiCadRoutingTools
+- CadQuery (used by kicad-enclosure-step scripts), Apache-2.0
+  https://github.com/CadQuery/cadquery
+- easyeda2kicad.py (model and footprint download, internal use), AGPL-3.0, uPesy
+  https://github.com/uPesy/easyeda2kicad.py
+- mattpocock/skills skills used in the workflow (grilling, triage, to-spec,
+  to-tickets, domain-modeling), MIT, Matt Pocock
+  https://github.com/mattpocock/skills
 - Vendor datasheets, integration manuals and drawings (u-blox, Nexperia, onsemi,
   I-PEX and others) are copyrighted by their owners and are not redistributed.
   The example README links to the official sources.
